@@ -12,17 +12,21 @@ class ObjectDetector(
     private var interpreter: Interpreter? = null
 
     fun loadModel() {
+        Log.d("ObjectDetector", "loadModel() called")
 
         try {
 
             interpreter = Interpreter(
                 FileUtils.loadModelFile(
                     context,
-                    "yolov8n.tflite"
+                    "1.tflite"
                 )
             )
 
-            Log.d("ObjectDetector", "YOLO model loaded successfully")
+            Log.d(
+                "ObjectDetector",
+                "Model loaded successfully!"
+            )
 
         } catch (e: Exception) {
 
@@ -35,5 +39,4 @@ class ObjectDetector(
         }
 
     }
-
 }
