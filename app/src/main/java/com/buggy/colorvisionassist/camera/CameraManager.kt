@@ -8,6 +8,7 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
+import com.buggy.colorvisionassist.detector.ObjectDetectorHelper
 
 class CameraManager(
     private val context: Context,
@@ -23,7 +24,6 @@ class CameraManager(
             val cameraProvider = cameraProviderFuture.get()
 
             val preview = Preview.Builder().build()
-
             preview.surfaceProvider = previewView.surfaceProvider
 
             val imageAnalysis = ImageAnalysis.Builder()
@@ -32,9 +32,13 @@ class CameraManager(
                 )
                 .build()
 
+            // Create ONE detector instance
+            val detector = ObjectDetectorHelper(context = context)
+
+            // Pass it to the analyzer
             imageAnalysis.setAnalyzer(
                 ContextCompat.getMainExecutor(context),
-                FrameAnalyzer()
+                FrameAnalyzer(detector)
             )
 
             val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
