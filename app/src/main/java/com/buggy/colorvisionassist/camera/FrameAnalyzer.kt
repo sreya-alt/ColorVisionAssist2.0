@@ -7,7 +7,8 @@ import com.buggy.colorvisionassist.detector.ObjectDetectorHelper
 import com.buggy.colorvisionassist.utils.toBitmap
 
 class FrameAnalyzer(
-    private val detector: ObjectDetectorHelper
+    private val detector: ObjectDetectorHelper,
+    private val onResult: (ObjectDetectorHelper.ResultBundle?) -> Unit
 ) : ImageAnalysis.Analyzer {
 
     override fun analyze(image: ImageProxy) {
@@ -16,10 +17,7 @@ class FrameAnalyzer(
 
         val result = detector.detectImage(bitmap)
 
-        Log.d(
-            "Detector",
-            "Result: $result"
-        )
+        onResult(result)
 
         image.close()
     }

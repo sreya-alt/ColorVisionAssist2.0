@@ -9,11 +9,16 @@ import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import com.buggy.colorvisionassist.detector.ObjectDetectorHelper
+import java.util.concurrent.Executors
 
 class CameraManager(
     private val context: Context,
-    private val lifecycleOwner: LifecycleOwner
+    private val lifecycleOwner: LifecycleOwner,
+    private val onResult: (ObjectDetectorHelper.ResultBundle?) -> Unit
 ) {
+
+    // Background thread for image analysis
+    private val cameraExecutor = Executors.newSingleThreadExecutor()
 
     fun startCamera(previewView: PreviewView) {
 
@@ -23,8 +28,11 @@ class CameraManager(
 
             val cameraProvider = cameraProviderFuture.get()
 
-            val preview = Preview.Builder().build()
-            preview.surfaceProvider = previewView.surfaceProvider
+            val preview = Preview.Builder()
+                .build()
+                .also {
+                    it.surfaceProvider = previewView.surfaceProvider
+                }
 
             val imageAnalysis = ImageAnalysis.Builder()
                 .setBackpressureStrategy(
@@ -32,26 +40,31 @@ class CameraManager(
                 )
                 .build()
 
-            // Create ONE detector instance
-            val detector = ObjectDetectorHelper(context = context)
-
-            // Pass it to the analyzer
-            imageAnalysis.setAnalyzer(
-                ContextCompat.getMainExecutor(context),
-                FrameAnalyzer(detector)
+            val detector = ObjectDetectorHelper(
+                context = context
             )
 
-            val cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
+            imageAnalysis.setAnalyzer(
+                cameraExecutor,
+                FrameAnalyzer(
+                    detector = detector,
+                    onResult = onResult
+                )
+            )
 
             cameraProvider.unbindAll()
 
             cameraProvider.bindToLifecycle(
                 lifecycleOwner,
-                cameraSelector,
+                CameraSelector.DEFAULT_BACK_CAMERA,
                 preview,
                 imageAnalysis
             )
 
         }, ContextCompat.getMainExecutor(context))
+    }
+
+    fun shutdown() {
+        cameraExecutor.shutdown()
     }
 }

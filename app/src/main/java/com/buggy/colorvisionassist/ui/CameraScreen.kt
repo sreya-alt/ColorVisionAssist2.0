@@ -6,6 +6,7 @@ import android.view.ViewGroup
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.view.PreviewView
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
@@ -17,6 +18,11 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import com.buggy.colorvisionassist.camera.CameraManager
+import com.buggy.colorvisionassist.detector.ObjectDetectorHelper
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 
 @Composable
 fun CameraScreen() {
@@ -33,6 +39,26 @@ fun CameraScreen() {
         )
     }
 
+    var resultBundle by remember {
+        mutableStateOf<ObjectDetectorHelper.ResultBundle?>(null)
+    }
+
+    val cameraManager = remember {
+        CameraManager(
+            context = context,
+            lifecycleOwner = lifecycleOwner,
+            onResult = { result ->
+                resultBundle = result
+            }
+        )
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            cameraManager.shutdown()
+        }
+    }
+
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -47,25 +73,61 @@ fun CameraScreen() {
 
     if (hasCameraPermission) {
 
-        AndroidView(
-            modifier = Modifier.fillMaxSize(),
-            factory = {
+        Box(
+            modifier = Modifier.fillMaxSize()
+        ) {
 
-                val previewView = PreviewView(context)
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = {
 
-                previewView.layoutParams = ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
+                    val previewView = PreviewView(context)
 
-                CameraManager(
-                    context,
-                    lifecycleOwner
-                ).startCamera(previewView)
+                    previewView.layoutParams = ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                    )
 
-                previewView
+                    cameraManager.startCamera(previewView)
+
+                    previewView
+                }
+            )
+
+            Canvas(
+                modifier = Modifier.fillMaxSize()
+            ) {
+
+                val bundle = resultBundle ?: return@Canvas
+
+                val detectorWidth = bundle.inputImageWidth.toFloat()
+                val detectorHeight = bundle.inputImageHeight.toFloat()
+
+                val scaleX = size.width / detectorWidth
+                val scaleY = size.height / detectorHeight
+
+                bundle.results.forEach { result ->
+
+                    result.detections().forEach { detection ->
+
+                        val box = detection.boundingBox()
+
+                        drawRect(
+                            color = Color.Red,
+                            topLeft = Offset(
+                                x = box.left * scaleX,
+                                y = box.top * scaleY
+                            ),
+                            size = Size(
+                                width = box.width() * scaleX,
+                                height = box.height() * scaleY
+                            ),
+                            style = Stroke(width = 4f)
+                        )
+                    }
+                }
             }
-        )
+        }
 
     } else {
 
@@ -75,6 +137,5 @@ fun CameraScreen() {
         ) {
             Text("Camera permission required")
         }
-
     }
 }
