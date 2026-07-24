@@ -10,11 +10,12 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import com.buggy.colorvisionassist.detector.ObjectDetectorHelper
 import java.util.concurrent.Executors
+import com.buggy.colorvisionassist.detector.DetectionResult
 
 class CameraManager(
     private val context: Context,
     private val lifecycleOwner: LifecycleOwner,
-    private val onResult: (ObjectDetectorHelper.ResultBundle?) -> Unit
+    private val onResult: (DetectionResult) -> Unit
 ) {
 
     // Background thread for image analysis

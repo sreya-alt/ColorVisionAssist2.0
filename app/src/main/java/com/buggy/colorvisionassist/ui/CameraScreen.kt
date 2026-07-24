@@ -1,5 +1,7 @@
 package com.buggy.colorvisionassist.ui
 
+import com.buggy.colorvisionassist.utils.cropBitmap
+import com.buggy.colorvisionassist.detector.DetectionResult
 import android.Manifest
 import android.content.pm.PackageManager
 import android.view.ViewGroup
@@ -39,8 +41,8 @@ fun CameraScreen() {
         )
     }
 
-    var resultBundle by remember {
-        mutableStateOf<ObjectDetectorHelper.ResultBundle?>(null)
+    var detectionResult by remember {
+        mutableStateOf<DetectionResult?>(null)
     }
 
     val cameraManager = remember {
@@ -48,7 +50,7 @@ fun CameraScreen() {
             context = context,
             lifecycleOwner = lifecycleOwner,
             onResult = { result ->
-                resultBundle = result
+                detectionResult = result
             }
         )
     }
@@ -98,7 +100,7 @@ fun CameraScreen() {
                 modifier = Modifier.fillMaxSize()
             ) {
 
-                val bundle = resultBundle ?: return@Canvas
+                val bundle = detectionResult?.resultBundle ?: return@Canvas
 
                 val detectorWidth = bundle.inputImageWidth.toFloat()
                 val detectorHeight = bundle.inputImageHeight.toFloat()
@@ -111,6 +113,17 @@ fun CameraScreen() {
                     result.detections().forEach { detection ->
 
                         val box = detection.boundingBox()
+
+                        val bitmap = detectionResult?.bitmap
+
+                        if (bitmap != null) {
+                            val croppedBitmap = cropBitmap(bitmap, box)
+
+                            android.util.Log.d(
+                                "ROI",
+                                "Cropped bitmap: ${croppedBitmap.width} x ${croppedBitmap.height}"
+                            )
+                        }
 
                         drawRect(
                             color = Color.Red,

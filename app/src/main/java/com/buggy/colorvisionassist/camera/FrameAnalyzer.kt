@@ -1,6 +1,6 @@
 package com.buggy.colorvisionassist.camera
 
-import android.util.Log
+import com.buggy.colorvisionassist.detector.DetectionResult
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import com.buggy.colorvisionassist.detector.ObjectDetectorHelper
@@ -8,7 +8,7 @@ import com.buggy.colorvisionassist.utils.toBitmap
 
 class FrameAnalyzer(
     private val detector: ObjectDetectorHelper,
-    private val onResult: (ObjectDetectorHelper.ResultBundle?) -> Unit
+    private val onResult: (DetectionResult) -> Unit
 ) : ImageAnalysis.Analyzer {
 
     override fun analyze(image: ImageProxy) {
@@ -17,7 +17,12 @@ class FrameAnalyzer(
 
         val result = detector.detectImage(bitmap)
 
-        onResult(result)
+        onResult(
+            DetectionResult(
+                bitmap = bitmap,
+                resultBundle = result
+            )
+        )
 
         image.close()
     }
