@@ -15,7 +15,7 @@ class Daltonizer {
             doubleArrayOf(0.0299566, 0.184309, 1.46709)
         )
 
-        // LMS -> RGB (inverse of RGB_TO_LMS)
+        // LMS -> RGB
         private val LMS_TO_RGB = arrayOf(
             doubleArrayOf(0.0809444479, -0.130504409, 0.116721066),
             doubleArrayOf(-0.0102485335, 0.0540193266, -0.113614708),
@@ -29,11 +29,15 @@ class Daltonizer {
             doubleArrayOf(0.0, 0.0, 1.0)
         )
 
-        private const val GAIN = 3.0
-        private const val LUMINANCE_BOOST = 0.4
+        // Default values used by the current implementation.
+        const val DEFAULT_GAIN = 1.0
+        const val DEFAULT_LUMINANCE_BOOST = 0.08
     }
 
-    fun enhance(bitmap: Bitmap): Bitmap {
+    fun enhance(
+        bitmap: Bitmap,
+        strength: Float = 0.5f
+    ): Bitmap {
 
         val width = bitmap.width
         val height = bitmap.height
@@ -43,6 +47,21 @@ class Daltonizer {
             height,
             Bitmap.Config.ARGB_8888
         )
+
+        val safeStrength = strength.coerceIn(0f, 1f)
+
+        /*
+         * Enhancement strength.
+         *
+         * 0.0 = normal/default correction
+         * 0.5 = medium
+         * 1.0 = strong
+         */
+        val correctionStrength =
+            0.8 + (safeStrength * 2.2)
+
+        val luminanceBoost =
+            0.04 + (safeStrength * 0.12)
 
         for (y in 0 until height) {
 
@@ -88,13 +107,13 @@ class Daltonizer {
                             SIM_MATRIX[2][1] * m +
                             SIM_MATRIX[2][2] * s
 
-                // ---------------- Error ----------------
+                // ---------------- LMS Error ----------------
 
                 val errL = l - simL
                 val errM = m - simM
                 val errS = s - simS
 
-                // ---------------- LMS Error -> RGB Error ----------------
+                // ---------------- LMS Error -> RGB ----------------
 
                 val errR =
                     LMS_TO_RGB[0][0] * errL +
@@ -113,15 +132,32 @@ class Daltonizer {
 
                 // ---------------- Daltonization ----------------
 
-                var newR = r + GAIN * errR
-                var newG = g + GAIN * errG
-                var newB = b + GAIN * errB
+                var newR =
+                    r + correctionStrength * errR
+
+                var newG =
+                    g + correctionStrength * errG
+
+                var newB =
+                    b + correctionStrength * errB
+
+                /*
+                 * Additional separation between
+                 * red-sensitive and green channels.
+                 *
+                 * This makes the correction more
+                 * visually noticeable for protanopia.
+                 */
+                val redGreenDifference = r - g
+
+                newR += redGreenDifference * safeStrength * 0.15
+                newG -= redGreenDifference * safeStrength * 0.10
 
                 // ---------------- Brightness ----------------
 
-                newR += LUMINANCE_BOOST * r
-                newG += LUMINANCE_BOOST * g
-                newB += LUMINANCE_BOOST * b
+                newR += luminanceBoost * r
+                newG += luminanceBoost * g
+                newB += luminanceBoost * b
 
                 // ---------------- Clamp ----------------
 

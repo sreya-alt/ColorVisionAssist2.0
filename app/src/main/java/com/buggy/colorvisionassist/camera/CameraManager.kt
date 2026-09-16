@@ -8,50 +8,104 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
+import com.buggy.colorvisionassist.detector.DetectionResult
 import com.buggy.colorvisionassist.detector.ObjectDetectorHelper
 import java.util.concurrent.Executors
-import com.buggy.colorvisionassist.detector.DetectionResult
 
 class CameraManager(
     private val context: Context,
     private val lifecycleOwner: LifecycleOwner,
-    private val onResult: (DetectionResult) -> Unit
+    private val onResult: (DetectionResult) -> Unit,
+    private val detectionThreshold: Float =
+        ObjectDetectorHelper.THRESHOLD_DEFAULT,
+    private val enhancementStrength: Float = 0.5f,
+    private val protanopiaEnhancement: Boolean = true,
+    private val autoEnhancement: Boolean = true
 ) {
 
-    // Background thread for image analysis
-    private val cameraExecutor = Executors.newSingleThreadExecutor()
+    private val cameraExecutor =
+        Executors.newSingleThreadExecutor()
 
-    fun startCamera(previewView: PreviewView) {
+    fun startCamera(
+        previewView: PreviewView
+    ) {
 
-        val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
+        val cameraProviderFuture =
+            ProcessCameraProvider.getInstance(context)
 
         cameraProviderFuture.addListener({
 
-            val cameraProvider = cameraProviderFuture.get()
+            val cameraProvider =
+                cameraProviderFuture.get()
 
-            val preview = Preview.Builder()
-                .build()
-                .also {
-                    it.surfaceProvider = previewView.surfaceProvider
-                }
+            val rotation =
+                previewView.display.rotation
 
-            val imageAnalysis = ImageAnalysis.Builder()
-                .setBackpressureStrategy(
-                    ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST
+            /*
+             * --------------------------------------------------
+             * Preview
+             * --------------------------------------------------
+             */
+
+            val preview =
+                Preview.Builder()
+                    .setTargetRotation(rotation)
+                    .build()
+                    .also {
+
+                        it.surfaceProvider =
+                            previewView.surfaceProvider
+                    }
+
+            /*
+             * --------------------------------------------------
+             * Image Analysis
+             * --------------------------------------------------
+             */
+
+            val imageAnalysis =
+                ImageAnalysis.Builder()
+                    .setTargetRotation(rotation)
+                    .setBackpressureStrategy(
+                        ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST
+                    )
+                    .build()
+
+            /*
+             * --------------------------------------------------
+             * Detector
+             * --------------------------------------------------
+             */
+
+            val detector =
+                ObjectDetectorHelper(
+                    context = context,
+                    threshold = detectionThreshold
                 )
-                .build()
 
-            val detector = ObjectDetectorHelper(
-                context = context
-            )
+            /*
+             * --------------------------------------------------
+             * Analyzer
+             * --------------------------------------------------
+             */
 
             imageAnalysis.setAnalyzer(
                 cameraExecutor,
                 FrameAnalyzer(
                     detector = detector,
-                    onResult = onResult
+                    onResult = onResult,
+                    detectionThreshold = detectionThreshold,
+                    enhancementStrength = enhancementStrength,
+                    protanopiaEnhancement = protanopiaEnhancement,
+                    autoEnhancement = autoEnhancement
                 )
             )
+
+            /*
+             * --------------------------------------------------
+             * Bind camera
+             * --------------------------------------------------
+             */
 
             cameraProvider.unbindAll()
 
