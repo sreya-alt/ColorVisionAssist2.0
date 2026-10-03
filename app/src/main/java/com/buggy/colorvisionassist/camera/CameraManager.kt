@@ -9,15 +9,14 @@ import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import com.buggy.colorvisionassist.detector.DetectionResult
-import com.buggy.colorvisionassist.detector.ObjectDetectorHelper
+import com.buggy.colorvisionassist.detector.YOLODetector
 import java.util.concurrent.Executors
 
 class CameraManager(
     private val context: Context,
     private val lifecycleOwner: LifecycleOwner,
     private val onResult: (DetectionResult) -> Unit,
-    private val detectionThreshold: Float =
-        ObjectDetectorHelper.THRESHOLD_DEFAULT,
+    private val detectionThreshold: Float = 0.25f,
     private val enhancementStrength: Float = 0.5f,
     private val protanopiaEnhancement: Boolean = true,
     private val autoEnhancement: Boolean = true
@@ -52,7 +51,6 @@ class CameraManager(
                     .setTargetRotation(rotation)
                     .build()
                     .also {
-
                         it.surfaceProvider =
                             previewView.surfaceProvider
                     }
@@ -73,15 +71,14 @@ class CameraManager(
 
             /*
              * --------------------------------------------------
-             * Detector
+             * YOLO Detector
              * --------------------------------------------------
              */
 
-            val detector =
-                ObjectDetectorHelper(
-                    context = context,
-                    threshold = detectionThreshold
-                )
+            val detector = YOLODetector(
+                context = context,
+                confidenceThreshold = detectionThreshold
+            )
 
             /*
              * --------------------------------------------------

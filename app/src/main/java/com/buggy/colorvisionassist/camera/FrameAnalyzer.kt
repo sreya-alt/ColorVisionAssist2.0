@@ -1,3 +1,4 @@
+
 package com.buggy.colorvisionassist.camera
 
 import android.graphics.RectF
@@ -5,23 +6,25 @@ import android.util.Log
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import com.buggy.colorvisionassist.detector.DetectionResult
-import com.buggy.colorvisionassist.detector.ObjectDetectorHelper
+import com.buggy.colorvisionassist.detector.YOLODetector
 import com.buggy.colorvisionassist.model.Detection
 import com.buggy.colorvisionassist.processing.Daltonizer
 import com.buggy.colorvisionassist.utils.cropBitmap
 import com.buggy.colorvisionassist.utils.toBitmap
 
 class FrameAnalyzer(
-    private val detector: ObjectDetectorHelper,
+    private val detector: YOLODetector,
     private val onResult: (DetectionResult) -> Unit,
-    private val detectionThreshold: Float =
-        ObjectDetectorHelper.THRESHOLD_DEFAULT,
+    private val detectionThreshold: Float = 0.60f,
     private val enhancementStrength: Float = 0.5f,
     private val protanopiaEnhancement: Boolean = true,
     private val autoEnhancement: Boolean = true
 ) : ImageAnalysis.Analyzer {
 
     private val daltonizer = Daltonizer()
+    private var smoothedRect: RectF? = null
+
+    private val smoothingFactor = 0.2f
 
     override fun analyze(image: ImageProxy) {
 
@@ -40,94 +43,40 @@ class FrameAnalyzer(
             )
 
             /*
-             * Run EfficientDet.
+             * Run YOLO object detection.
              */
-            val resultBundle = detector.detectImage(bitmap)
+            val detections: List<Detection> =
+                detector.detect(bitmap)
+                    .filter {
+                        it.confidence >= detectionThreshold
+                    }
 
-            if (resultBundle == null) {
+            Log.d(
+                TAG,
+                "YOLO returned ${detections.size} detection(s)"
+            )
+
+            detections.forEach { detection ->
 
                 Log.d(
                     TAG,
-                    "Detector returned NULL"
+                    "YOLO Detection: " +
+                            "${detection.label} " +
+                            "confidence=${detection.confidence} " +
+                            "box=${detection.boundingBox}"
                 )
-
-                return
             }
-
-            Log.d(
-                TAG,
-                "Detector returned ${resultBundle.results.size} result(s)"
-            )
-
-            /*
-             * Convert MediaPipe detections.
-             */
-            val detections =
-                resultBundle.results.flatMap { result ->
-
-                    Log.d(
-                        TAG,
-                        "MediaPipe detection count: ${
-                            result.detections().size
-                        }"
-                    )
-
-                    result.detections().mapNotNull { detection ->
-
-                        val category =
-                            detection
-                                .categories()
-                                .maxByOrNull {
-                                    it.score()
-                                }
-                                ?: return@mapNotNull null
-
-                        val confidence =
-                            category.score()
-
-                        val label =
-                            category.categoryName()
-
-                        Log.d(
-                            TAG,
-                            "Detection: $label ($confidence)"
-                        )
-
-                        /*
-                         * Ignore weak detections.
-                         */
-                        if (confidence < detectionThreshold) {
-                            return@mapNotNull null
-                        }
-
-                        Detection(
-                            classId = category.index(),
-                            label = label,
-                            confidence = confidence,
-                            boundingBox =
-                                RectF(
-                                    detection.boundingBox()
-                                )
-                        )
-                    }
-                }
-
-            Log.d(
-                TAG,
-                "Accepted detections: ${detections.size}"
-            )
 
             /*
              * Enhancement output.
              */
-            var enhancedBitmap:
-                    android.graphics.Bitmap? = null
+            var enhancedBitmap: android.graphics.Bitmap? = null
 
             var roiRect: RectF? = null
 
             /*
-             * Temporary enhancement:
-             * strongest detection only.
+             * Currently the strongest detected object
+             * is selected for enhancement.
              */
             val strongestDetection =
                 detections.maxByOrNull {
@@ -136,7 +85,22 @@ class FrameAnalyzer(
 
             strongestDetection?.let { detection ->
 
-                val box = detection.boundingBox
+                val rawBox = detection.boundingBox
+
+                val previousBox = smoothedRect
+
+                val box = if (previousBox == null) {
+                    RectF(rawBox)
+                } else {
+                    RectF(
+                        previousBox.left + (rawBox.left - previousBox.left) * smoothingFactor,
+                        previousBox.top + (rawBox.top - previousBox.top) * smoothingFactor,
+                        previousBox.right + (rawBox.right - previousBox.right) * smoothingFactor,
+                        previousBox.bottom + (rawBox.bottom - previousBox.bottom) * smoothingFactor
+                    )
+                }
+
+                smoothedRect = RectF(box)
 
                 Log.d(
                     TAG,
@@ -145,42 +109,49 @@ class FrameAnalyzer(
                             "box=$box"
                 )
 
-                val safeRect =
-                    RectF(
-                        box.left.coerceIn(
-                            0f,
-                            bitmap.width.toFloat()
-                        ),
+                /*
+                 * Keep the bounding box inside the
+                 * camera bitmap.
+                 */
+                val safeRect = RectF(
+                    box.left.coerceIn(
+                        0f,
+                        bitmap.width.toFloat()
+                    ),
 
-                        box.top.coerceIn(
-                            0f,
-                            bitmap.height.toFloat()
-                        ),
+                    box.top.coerceIn(
+                        0f,
+                        bitmap.height.toFloat()
+                    ),
 
-                        box.right.coerceIn(
-                            0f,
-                            bitmap.width.toFloat()
-                        ),
+                    box.right.coerceIn(
+                        0f,
+                        bitmap.width.toFloat()
+                    ),
 
-                        box.bottom.coerceIn(
-                            0f,
-                            bitmap.height.toFloat()
-                        )
+                    box.bottom.coerceIn(
+                        0f,
+                        bitmap.height.toFloat()
                     )
+                )
 
+                /*
+                 * Ignore extremely small detections.
+                 */
                 if (
                     safeRect.width() > 4f &&
                     safeRect.height() > 4f
                 ) {
 
                     /*
-                     * Keep the ROI available for the UI.
+                     * Keep ROI available for the UI.
                      */
                     roiRect = safeRect
 
                     /*
-                     * Only automatically enhance when
-                     * both enhancement settings are enabled.
+                     * Automatically enhance the detected
+                     * region when the required settings
+                     * are enabled.
                      */
                     if (
                         protanopiaEnhancement &&
@@ -218,11 +189,14 @@ class FrameAnalyzer(
 
             /*
              * Send result to UI.
+             *
+             * YOLO does not produce the old MediaPipe
+             * ObjectDetectorHelper.ResultBundle, so
+             * resultBundle is temporarily null.
              */
             onResult(
                 DetectionResult(
                     bitmap = bitmap,
-                    resultBundle = resultBundle,
                     detections = detections,
                     enhancedBitmap = enhancedBitmap,
                     roiRect = roiRect

@@ -1,3 +1,4 @@
+
 package com.buggy.colorvisionassist.detector
 
 import android.graphics.Bitmap
@@ -8,13 +9,12 @@ data class DetectionResult(
 
     val bitmap: Bitmap,
 
-    val resultBundle: ObjectDetectorHelper.ResultBundle?,
-
     // All detected objects in the current frame
     val detections: List<Detection> = emptyList(),
 
-    // Kept temporarily for the existing enhancement pipeline
+    // Enhanced ROI bitmap
     val enhancedBitmap: Bitmap? = null,
 
+    // Bounding box of the selected ROI
     val roiRect: RectF? = null
 )
