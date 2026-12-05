@@ -1,34 +1,20 @@
+
 package com.buggy.colorvisionassist.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -38,8 +24,10 @@ import androidx.compose.ui.unit.sp
 fun HomeScreen(
     onStartCamera: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
-    onOpenAbout: () -> Unit = {}
-){
+    onOpenAbout: () -> Unit = {},
+    onOpenSimulation: () -> Unit = {}
+) {
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -52,16 +40,25 @@ fun HomeScreen(
                 )
             )
     ) {
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 24.dp, vertical = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .safeDrawingPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(
+                    horizontal = 24.dp,
+                    vertical = 24.dp
+                ),
+
+            horizontalAlignment =
+                Alignment.CenterHorizontally
         ) {
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(Modifier.height(20.dp))
 
-            // App icon
+            // APP ICON
+
             Box(
                 modifier = Modifier
                     .size(82.dp)
@@ -69,17 +66,19 @@ fun HomeScreen(
                         color = MaterialTheme.colorScheme.primary,
                         shape = RoundedCornerShape(24.dp)
                     ),
+
                 contentAlignment = Alignment.Center
             ) {
+
                 Icon(
                     imageVector = Icons.Default.CameraAlt,
-                    contentDescription = "Camera",
+                    contentDescription = null,
                     modifier = Modifier.size(42.dp),
-                    tint = Color.White
+                    tint = MaterialTheme.colorScheme.onPrimary
                 )
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(Modifier.height(20.dp))
 
             Text(
                 text = "ColorVision Assist",
@@ -89,36 +88,46 @@ fun HomeScreen(
                 textAlign = TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(Modifier.height(8.dp))
 
             Text(
                 text = "Real-time color enhancement\nfor people with protanopia",
+
                 fontSize = 16.sp,
                 lineHeight = 23.sp,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+
+                color = MaterialTheme.colorScheme.onBackground
+                    .copy(alpha = 0.7f),
+
                 textAlign = TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.height(42.dp))
+            Spacer(Modifier.height(32.dp))
 
-            // Start camera button
+            // START CAMERA BUTTON
+
             Button(
                 onClick = onStartCamera,
+
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(58.dp),
+                    .heightIn(min = 58.dp),
+
                 shape = RoundedCornerShape(18.dp),
+
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
+                    containerColor =
+                        MaterialTheme.colorScheme.primary
                 )
             ) {
+
                 Icon(
                     imageVector = Icons.Default.CameraAlt,
                     contentDescription = null,
                     modifier = Modifier.size(24.dp)
                 )
 
-                Spacer(modifier = Modifier.size(10.dp))
+                Spacer(Modifier.width(10.dp))
 
                 Text(
                     text = "Start Camera",
@@ -127,101 +136,165 @@ fun HomeScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(Modifier.height(12.dp))
 
-            // How it works card
+            // VISION COMPARISON BUTTON
+
+            FilledTonalButton(
+                onClick = onOpenSimulation,
+
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 64.dp),
+
+                shape = RoundedCornerShape(18.dp)
+            ) {
+
+                Column(
+                    modifier = Modifier.padding(
+                        vertical = 8.dp
+                    ),
+
+                    horizontalAlignment =
+                        Alignment.CenterHorizontally
+                ) {
+
+                    Text(
+                        text = "Vision Comparison",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+
+                    Spacer(Modifier.height(3.dp))
+
+                    Text(
+                        text = "Simulate and compare colours",
+                        fontSize = 12.sp
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(24.dp))
+
+            // HOW IT WORKS CARD
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
+
                 shape = RoundedCornerShape(20.dp),
+
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
+                    containerColor =
+                        MaterialTheme.colorScheme.surface
                 ),
+
                 elevation = CardDefaults.cardElevation(
                     defaultElevation = 3.dp
                 )
             ) {
+
                 Column(
                     modifier = Modifier.padding(20.dp)
                 ) {
+
                     Text(
                         text = "How it works",
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
                     )
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(Modifier.height(16.dp))
 
                     FeatureRow(
                         number = "1",
                         title = "Detect",
-                        description = "Identifies important objects in the camera view."
+                        description =
+                            "Identifies supported objects in the camera view."
                     )
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(Modifier.height(12.dp))
 
                     FeatureRow(
                         number = "2",
                         title = "Analyze",
-                        description = "Analyzes the colors within the detected region."
+                        description =
+                            "Analyzes colours within the detected region."
                     )
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(Modifier.height(12.dp))
 
                     FeatureRow(
                         number = "3",
                         title = "Enhance",
-                        description = "Applies protanopia-friendly color enhancement."
+                        description =
+                            "Applies selective colour correction designed for protanopia."
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(Modifier.height(24.dp))
 
-            // Bottom buttons
+            // BOTTOM NAVIGATION
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+
+                horizontalArrangement =
+                    Arrangement.spacedBy(12.dp)
             ) {
+
                 OutlinedButton(
-                    onClick = onOpenSettings,
+                    onClick = onOpenAbout,
+
                     modifier = Modifier.weight(1f),
+
                     shape = RoundedCornerShape(16.dp)
                 ) {
+
                     Icon(
                         imageVector = Icons.Default.Info,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp)
                     )
 
-                    Spacer(modifier = Modifier.size(6.dp))
+                    Spacer(Modifier.width(6.dp))
 
                     Text("About")
                 }
 
                 OutlinedButton(
-                    onClick = onOpenAbout,
+                    onClick = onOpenSettings,
+
                     modifier = Modifier.weight(1f),
+
                     shape = RoundedCornerShape(16.dp)
                 ) {
+
                     Icon(
                         imageVector = Icons.Default.Settings,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp)
                     )
 
-                    Spacer(modifier = Modifier.size(6.dp))
+                    Spacer(Modifier.width(6.dp))
 
                     Text("Settings")
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
 
             Text(
                 text = "Designed for protanopia assistance",
                 fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
+
+                color = MaterialTheme.colorScheme.onBackground
+                    .copy(alpha = 0.65f),
+
+                textAlign = TextAlign.Center
             )
+
+            Spacer(Modifier.height(8.dp))
         }
     }
 }
@@ -232,18 +305,24 @@ private fun FeatureRow(
     title: String,
     description: String
 ) {
+
     Row(
         verticalAlignment = Alignment.Top
     ) {
+
         Box(
             modifier = Modifier
                 .size(30.dp)
                 .background(
-                    color = MaterialTheme.colorScheme.primaryContainer,
+                    color =
+                        MaterialTheme.colorScheme.primaryContainer,
+
                     shape = RoundedCornerShape(10.dp)
                 ),
+
             contentAlignment = Alignment.Center
         ) {
+
             Text(
                 text = number,
                 fontWeight = FontWeight.Bold,
@@ -251,9 +330,12 @@ private fun FeatureRow(
             )
         }
 
-        Spacer(modifier = Modifier.size(12.dp))
+        Spacer(Modifier.width(12.dp))
 
-        Column {
+        Column(
+            modifier = Modifier.weight(1f)
+        ) {
+
             Text(
                 text = title,
                 fontWeight = FontWeight.SemiBold,
@@ -264,7 +346,9 @@ private fun FeatureRow(
                 text = description,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+
+                color = MaterialTheme.colorScheme.onSurface
+                    .copy(alpha = 0.65f)
             )
         }
     }

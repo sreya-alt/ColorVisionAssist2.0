@@ -6,6 +6,7 @@ import android.graphics.ImageFormat
 import android.graphics.Matrix
 import android.graphics.Rect
 import android.graphics.YuvImage
+import android.util.Log
 import androidx.camera.core.ImageProxy
 import java.io.ByteArrayOutputStream
 
@@ -13,6 +14,13 @@ fun ImageProxy.toBitmap(): Bitmap {
 
     val imageWidth = width
     val imageHeight = height
+
+    val rotationDegrees =
+        imageInfo.rotationDegrees
+
+    require(format == ImageFormat.YUV_420_888) {
+        "Unsupported camera image format: $format"
+    }
 
     val yPlane = planes[0]
     val uPlane = planes[1]
@@ -23,18 +31,18 @@ fun ImageProxy.toBitmap(): Bitmap {
                 imageWidth * imageHeight / 2
     )
 
-    /*
-     * Copy Y plane.
-     */
+    // COPY Y PLANE
+
     var outputOffset = 0
 
     val yBuffer = yPlane.buffer
     val yRowStride = yPlane.rowStride
     val yPixelStride = yPlane.pixelStride
+    val yStart = yBuffer.position()
 
     for (row in 0 until imageHeight) {
 
-        val rowStart = row * yRowStride
+        val rowStart = yStart + row * yRowStride
 
         for (col in 0 until imageWidth) {
 
@@ -46,9 +54,8 @@ fun ImageProxy.toBitmap(): Bitmap {
         }
     }
 
-    /*
-     * Copy V and U planes as NV21 VU VU VU...
-     */
+    // COPY CHROMA PLANES IN NV21 FORMAT
+
     val chromaWidth = imageWidth / 2
     val chromaHeight = imageHeight / 2
 
@@ -61,10 +68,16 @@ fun ImageProxy.toBitmap(): Bitmap {
     val uPixelStride = uPlane.pixelStride
     val vPixelStride = vPlane.pixelStride
 
+    val uStart = uBuffer.position()
+    val vStart = vBuffer.position()
+
     for (row in 0 until chromaHeight) {
 
-        val uRowStart = row * uRowStride
-        val vRowStart = row * vRowStride
+        val uRowStart =
+            uStart + row * uRowStride
+
+        val vRowStart =
+            vStart + row * vRowStride
 
         for (col in 0 until chromaWidth) {
 
@@ -82,6 +95,8 @@ fun ImageProxy.toBitmap(): Bitmap {
         }
     }
 
+    // CONVERT YUV IMAGE TO JPEG
+
     val yuvImage = YuvImage(
         nv21,
         ImageFormat.NV21,
@@ -90,56 +105,81 @@ fun ImageProxy.toBitmap(): Bitmap {
         null
     )
 
-    val outputStream =
-        ByteArrayOutputStream()
+    val jpegBytes = ByteArrayOutputStream().use {
 
-    yuvImage.compressToJpeg(
-        Rect(
-            0,
-            0,
-            imageWidth,
-            imageHeight
-        ),
-        95,
-        outputStream
-    )
+        val success = yuvImage.compressToJpeg(
+            Rect(
+                0,
+                0,
+                imageWidth,
+                imageHeight
+            ),
+            95,
+            it
+        )
 
-    val jpegBytes =
-        outputStream.toByteArray()
+        check(success) {
+            "Camera JPEG conversion failed"
+        }
 
-    val bitmap =
+        it.toByteArray()
+    }
+
+    // DECODE BITMAP
+
+    val originalBitmap =
         BitmapFactory.decodeByteArray(
             jpegBytes,
             0,
             jpegBytes.size
+        ) ?: throw IllegalStateException(
+            "Unable to decode camera frame"
         )
-            ?: throw IllegalStateException(
-                "Unable to convert camera frame to Bitmap"
+
+    // APPLY CAMERAX ROTATION
+
+    val correctedBitmap = if (
+        rotationDegrees == 0
+    ) {
+
+        originalBitmap
+
+    } else {
+
+        val rotationMatrix = Matrix().apply {
+
+            postRotate(
+                rotationDegrees.toFloat()
             )
-
-    /*
-     * CameraX tells us how much the image needs to be
-     * rotated to match the display.
-     */
-    val rotation =
-        imageInfo.rotationDegrees
-
-    if (rotation == 0) {
-        return bitmap
-    }
-
-    val matrix =
-        Matrix().apply {
-            postRotate(rotation.toFloat())
         }
 
-    return Bitmap.createBitmap(
-        bitmap,
-        0,
-        0,
-        bitmap.width,
-        bitmap.height,
-        matrix,
-        true
+        Bitmap.createBitmap(
+            originalBitmap,
+            0,
+            0,
+            originalBitmap.width,
+            originalBitmap.height,
+            rotationMatrix,
+            true
+        )
+    }
+
+    // VERIFY ROTATION
+
+    Log.d(
+        "ImageUtils",
+        "ROTATION_CHECK | " +
+                "Rotation: $rotationDegrees | " +
+                "Before: ${originalBitmap.width}" +
+                "x${originalBitmap.height} | " +
+                "After: ${correctedBitmap.width}" +
+                "x${correctedBitmap.height}"
     )
+
+    if (correctedBitmap !== originalBitmap) {
+
+        originalBitmap.recycle()
+    }
+
+    return correctedBitmap
 }

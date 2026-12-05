@@ -1,15 +1,40 @@
+
+# Android Studio
 *.iml
-.gradle
-/local.properties
 /.idea/caches
 /.idea/libraries
 /.idea/modules.xml
 /.idea/workspace.xml
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+/.idea/deploymentTargetSelector.xml
+/.idea/shelf/
+
+# Gradle
+.gradle/
+**/build/
+
+# Local SDK configuration
 local.properties
+
+# Native build files
+.externalNativeBuild/
+.cxx/
+
+# Generated files
+/captures/
+*.apk
+*.aab
+*.hprof
+
+# Signing keys and credentials
+*.jks
+*.keystore
+keystore.properties
+key.properties
+.env
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
