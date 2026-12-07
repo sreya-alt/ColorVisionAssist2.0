@@ -1,10 +1,10 @@
-# ColorVisionAssist 
+# Chromiva
 
 An Android-based real-time colour vision assistance application designed to improve colour distinguishability for individuals with protanopia (red-blind colour vision deficiency).
 
 ## Project Overview
 
-ColorVisionAssist combines deep learning-based object detection, selective colour enhancement, colour vision deficiency simulation and accessibility features to assist users in distinguishing colours.
+Chromiva combines deep learning-based object detection, selective colour enhancement, colour vision deficiency simulation and accessibility features to assist users in distinguishing colours.
 
 Instead of modifying the entire camera frame, the application selectively enhances regions of interest while preserving the surrounding visual environment.
 
@@ -51,7 +51,7 @@ Manual region selection allows users to enhance other regions beyond the automat
 | Protanopia simulation | Machado-based simulation |
 | Colour difference evaluation | CIE76 Delta E |
 | Voice assistance | Android TextToSpeech |
-| Settings storage | Jetpack DataStore |
+| Settings storage | Android DataStore |
 | Development environment | Android Studio |
 
 ## System Workflow
@@ -149,7 +149,7 @@ The latest development version completed 36 functional integration checks coveri
 
 ## Disclaimer
 
-ColorVisionAssist is an academic assistive technology prototype. It is not a medical diagnostic tool or a clinically validated treatment for colour vision deficiency.
+Chromiva is an academic assistive technology prototype. It is not a medical diagnostic tool or a clinically validated treatment for colour vision deficiency.
 
 ## Project Type
 
