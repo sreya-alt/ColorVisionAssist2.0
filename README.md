@@ -1,4 +1,4 @@
-# ColorVisionAssist 2.0
+# ColorVisionAssist 
 
 An Android-based real-time colour vision assistance application designed to improve colour distinguishability for individuals with protanopia (red-blind colour vision deficiency).
 
